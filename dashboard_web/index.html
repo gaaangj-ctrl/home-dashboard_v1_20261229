@@ -26,11 +26,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .calhead{display:flex;align-items:center;justify-content:space-between;padding:6px 0 2px}
 #month{font-size:17px;font-weight:600}
 .nav{width:44px;height:32px;font-size:24px;color:var(--sub)}
-#cal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:22px repeat(6,minmax(0,1fr));text-align:center;font-variant-numeric:tabular-nums}
-#cal div{display:flex;align-items:center;justify-content:center;font-size:16px;min-height:0}
-#cal .dow{font-size:12px;color:var(--sub)}
-#cal .sun{color:var(--sun)}#cal .sat{color:var(--sat)}#cal .out{opacity:.28}
-#cal .today span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;max-height:100%;border-radius:50%;background:var(--accent);color:var(--on);font-weight:700}
+.top{justify-content:center}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:clamp(96px,15vh,130px);text-align:center;font-variant-numeric:tabular-nums}
+#cal div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:16px;background:var(--card2)}
+#cal small{font-size:15px;color:var(--sub)}
+#cal span{font-size:30px;font-weight:600}
+#cal .sun span,#cal .sun small{color:var(--sun)}
+#cal .sat span,#cal .sat small{color:var(--sat)}
+#cal .today{background:var(--accent)}
+#cal .today span,#cal .today small{color:var(--on)}
 .weather{flex:0 0 auto;height:clamp(178px,27vh,220px);padding:10px 12px 8px;display:flex;flex-direction:column}
 .whead{display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px}
 #place{font-size:15px;font-weight:600;min-height:28px}
@@ -115,24 +119,22 @@ function tick(){
   }
 }
 function drawCal(){
-  const now=new Date(), v=view||new Date(now.getFullYear(),now.getMonth(),1);
-  const y=v.getFullYear(), m=v.getMonth(), start=1-new Date(y,m,1).getDay();
-  $('month').textContent=`${y}년 ${m+1}월`;
-  let html=DOW.map((d,i)=>`<div class="dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
-  for(let i=0;i<42;i++){
-    const d=new Date(y,m,start+i), c=[];
-    if(d.getDay()===0)c.push('sun'); if(d.getDay()===6)c.push('sat');
-    if(d.getMonth()!==m)c.push('out'); else if(ymd(d)===ymd(now))c.push('today');
-    html+=`<div class="${c.join(' ')}"><span>${d.getDate()}</span></div>`;
-  }
-  $('cal').innerHTML=html;
+  const now=new Date(), base=view||now;
+  const start=new Date(base.getFullYear(),base.getMonth(),base.getDate()-base.getDay());
+  const days=DOW.map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
+  const ym=d=>`${d.getFullYear()}년 ${d.getMonth()+1}월`, a=days[0], b=days[6];
+  $('month').textContent=a.getMonth()===b.getMonth()?ym(a):`${ym(a)} – ${ym(b)}`;
+  $('cal').innerHTML=days.map((d,i)=>{
+    const c=(i===0?'sun':i===6?'sat':'')+(ymd(d)===ymd(now)?' today':'');
+    return`<div class="${c}"><small>${DOW[i]}</small><span>${d.getDate()}</span></div>`;
+  }).join('');
 }
-function moveMonth(step){
-  const base=view||new Date(new Date().getFullYear(),new Date().getMonth(),1);
-  view=new Date(base.getFullYear(),base.getMonth()+step,1); drawCal();
+function moveWeek(step){
+  const base=view||new Date();
+  view=new Date(base.getFullYear(),base.getMonth(),base.getDate()+step*7); drawCal();
   clearTimeout(viewTimer); viewTimer=setTimeout(()=>{view=null;drawCal()},60000);
 }
-$('pm').onclick=()=>moveMonth(-1); $('nm').onclick=()=>moveMonth(1);
+$('pm').onclick=()=>moveWeek(-1); $('nm').onclick=()=>moveWeek(1);
 $('month').onclick=()=>{view=null;drawCal()};
 
 /* ---------- 날씨 (Open-Meteo) ---------- */
